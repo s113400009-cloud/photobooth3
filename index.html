@@ -2,686 +2,258 @@
 <html lang="zh-TW">
 
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Booth</title>
+  <style>
+    body {
+      text-align: center;
+      font-family: sans-serif;
+      background-color: #f4f4f9;
+      margin: 0;
+      padding: 20px;
+    }
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    video {
+      width: 90%;
+      max-width: 400px;
+      border-radius: 15px;
+      background-color: #000;
+    }
 
-<title>Photo Booth</title>
+    #countdown {
+      font-size: 80px;
+      font-weight: bold;
+      color: #ff4757;
+      height: 90px;
+      line-height: 90px;
+    }
 
-<style>
+    canvas {
+      display: none;
+    }
 
-body{
-  text-align:center;
-  font-family:sans-serif;
-}
+    #result-container {
+      display: none;
+      margin-top: 20px;
+    }
 
-video{
-  width:90%;
-  max-width:400px;
-  border-radius:20px;
-}
+    #output-img {
+      width: 90%;
+      max-width: 350px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      border-radius: 10px;
+    }
 
-#countdown{
-  font-size:80px;
-  font-weight:bold;
-}
+    button {
+      padding: 12px 28px;
+      font-size: 18px;
+      font-weight: bold;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,123,255,0.3);
+    }
 
-canvas{
-  display:none;
-}
-
-#result-container{
-  display:none;
-}
-
-#output-img{
-  width:90%;
-  max-width:300px;
-}
-
-button{
-  padding:15px 30px;
-  font-size:20px;
-}
-
-</style>
-
+    button:disabled {
+      background-color: #ccc;
+      box-shadow: none;
+    }
+  </style>
 </head>
-
 
 <body>
 
-
-<h1>Photo Booth</h1>
-
-
-<video id="video" autoplay playsinline></video>
-
-
-<div id="countdown"></div>
-
-
-<button id="start-btn">
-開始拍照
-</button>
-
-
-
-<div id="result-container">
-
-<h2>完成</h2>
-
-<img id="output-img">
-
-
-<br><br>
-
-<a id="download-btn" download="photobooth.png">
-
-<button>
-下載照片
-</button>
-
-</a>
-
-
-</div>
-
-
-
-<canvas id="canvas"></canvas>
-
-
-
-<script>
-
-
-const video =
-document.getElementById("video");
-
-
-const canvas =
-document.getElementById("canvas");
-
-
-const ctx =
-canvas.getContext("2d");
-
-
-const countdownEl =
-document.getElementById("countdown");
-
-
-const startBtn =
-document.getElementById("start-btn");
-
-
-const resultContainer =
-document.getElementById("result-container");
-
-
-const outputImg =
-document.getElementById("output-img");
-
-
-const downloadBtn =
-document.getElementById("download-btn");
-
-
-
-// ===== 設定 =====
-
-
-const FINAL_WIDTH = 600;
-
-const FINAL_HEIGHT = 1800;
-
-
-
-// 三格位置
-
-const slots=[
-
-{
-x:40,
-y:40,
-w:520,
-h:480
-},
-
-{
-x:40,
-y:560,
-w:520,
-h:480
-},
-
-{
-x:40,
-y:1080,
-w:520,
-h:480
-}
-
-];
-
-
-
-// PNG框
-
-const OVERLAY_PNG_URL =
-"template.png";
-
-
-
-let photos=[];
-
-
-
-// ===== 開啟相機 =====
-
-
-async function initCamera(){
-
-try{
-
-
-const stream =
-await navigator.mediaDevices.getUserMedia({
-
-video:{
-facingMode:"user"
-},
-
-audio:false
-
-});
-
-
-video.srcObject=stream;
-
-
-}
-
-catch(error){
-
-alert(
-"請允許使用相機"
-);
-
-console.error(error);
-
-}
-
-
-}
-
-
-
-
-// ===== 開始拍攝 =====
-
-
-async function startPhotoShoot(){
-
-
-photos=[];
-
-
-startBtn.disabled=true;
-
-
-resultContainer.style.display="none";
-
-
-
-for(let i=0;i<3;i++){
-
-
-await countdown(3);
-
-
-await capturePhoto();
-
-
-
-await wait(500);
-
-
-}
-
-
-
-await createPhoto();
-
-
-startBtn.disabled=false;
-
-
-
-}
-
-
-
-
-// ===== 倒數 =====
-
-
-function countdown(sec){
-
-
-return new Promise(resolve=>{
-
-
-let num=sec;
-
-
-countdownEl.innerText=num;
-
-
-
-let timer=setInterval(()=>{
-
-
-num--;
-
-
-if(num>0){
-
-countdownEl.innerText=num;
-
-}
-
-else{
-
-
-clearInterval(timer);
-
-countdownEl.innerText="";
-
-
-resolve();
-
-
-}
-
-
-},1000);
-
-
-
-});
-
-
-}
-
-
-
-
-// ===== 拍照 =====
-
-
-function capturePhoto(){
-
-
-return new Promise(resolve=>{
-
-
-const tempCanvas =
-document.createElement("canvas");
-
-
-tempCanvas.width =
-video.videoWidth;
-
-
-tempCanvas.height =
-video.videoHeight;
-
-
-
-const tempCtx =
-tempCanvas.getContext("2d");
-
-
-
-// 自拍鏡像
-
-tempCtx.translate(
-tempCanvas.width,
-0
-);
-
-
-tempCtx.scale(-1,1);
-
-
-
-tempCtx.drawImage(
-
-video,
-
-0,
-
-0,
-
-tempCanvas.width,
-
-tempCanvas.height
-
-);
-
-
-
-// 存圖片資料
-
-const photoData =
-tempCanvas.toDataURL(
-"image/jpeg",
-0.95
-);
-
-
-
-photos.push(photoData);
-
-
-
-console.log(
-"照片數:",
-photos.length
-);
-
-
-
-resolve();
-
-
-
-});
-
-
-}
-
-
-
-
-// ===== 合成 =====
-
-
-async function createPhoto(){
-
-
-
-canvas.width =
-FINAL_WIDTH;
-
-
-canvas.height =
-FINAL_HEIGHT;
-
-
-
-ctx.fillStyle="white";
-
-
-ctx.fillRect(
-0,
-0,
-FINAL_WIDTH,
-FINAL_HEIGHT
-);
-
-
-
-
-// 放照片
-
-for(
-let i=0;
-i<photos.length;
-i++
-){
-
-
-const img =
-await loadImage(
-photos[i]
-);
-
-
-const slot =
-slots[i];
-
-
-
-drawCoverImage(
-
-ctx,
-
-img,
-
-slot.x,
-
-slot.y,
-
-slot.w,
-
-slot.h
-
-);
-
-
-
-}
-
-
-
-// 疊模板
-
-try{
-
-
-const overlay =
-await loadImage(
-OVERLAY_PNG_URL
-);
-
-
-
-ctx.drawImage(
-
-overlay,
-
-0,
-
-0,
-
-FINAL_WIDTH,
-
-FINAL_HEIGHT
-
-);
-
-
-
-}
-
-catch(e){
-
-console.log(
-"沒有找到template.png"
-);
-
-}
-
-
-
-
-//輸出
-
-
-const result =
-canvas.toDataURL(
-"image/png"
-);
-
-
-
-outputImg.src=result;
-
-
-downloadBtn.href=result;
-
-
-resultContainer.style.display="block";
-
-
-
-}
-
-
-
-
-
-// ===== 裁切 =====
-
-
-function drawCoverImage(
-ctx,
-img,
-x,y,w,h
-){
-
-
-const ratio =
-img.width/img.height;
-
-
-const target =
-w/h;
-
-
-
-let sx,sy,sw,sh;
-
-
-
-if(ratio>target){
-
-
-sh=img.height;
-
-sw=img.height*target;
-
-
-sx=(img.width-sw)/2;
-
-sy=0;
-
-
-}
-
-else{
-
-
-sw=img.width;
-
-
-sh=img.width/target;
-
-
-sx=0;
-
-
-sy=(img.height-sh)/2;
-
-
-}
-
-
-
-ctx.drawImage(
-
-img,
-
-sx,
-
-sy,
-
-sw,
-
-sh,
-
-x,
-
-y,
-
-w,
-
-h
-
-);
-
-
-
-}
-
-
-
-
-function loadImage(src){
-
-
-return new Promise(
-(resolve,reject)=>{
-
-
-const img=new Image();
-
-
-img.onload=()=>resolve(img);
-
-
-img.onerror=reject;
-
-
-img.src=src;
-
-
-
-});
-
-
-}
-
-
-
-
-function wait(ms){
-
-return new Promise(
-resolve=>setTimeout(resolve,ms)
-);
-
-}
-
-
-
-
-
-startBtn.onclick =
-startPhotoShoot;
-
-
-
-initCamera();
-
-
-
-</script>
-
-
+  <h1>Photo Booth</h1>
+
+  <video id="video" autoplay playsinline></video>
+
+  <div id="countdown"></div>
+
+  <button id="start-btn">開始拍照</button>
+
+  <div id="result-container">
+    <h2>完成！</h2>
+    <img id="output-img" alt="拍貼結果">
+    <br><br>
+    <a id="download-btn" download="photobooth.png">
+      <button>下載照片</button>
+    </a>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const countdownEl = document.getElementById("countdown");
+    const startBtn = document.getElementById("start-btn");
+    const resultContainer = document.getElementById("result-container");
+    const outputImg = document.getElementById("output-img");
+    const downloadBtn = document.getElementById("download-btn");
+
+    // ===== 1. 畫布與框線位置設定 =====
+    const FINAL_WIDTH = 600;
+    const FINAL_HEIGHT = 1800;
+
+    // 根據你上傳的生日模板微調了 Y 軸位置（避開 Happy Birthday 標題）
+    const slots = [
+      { x: 55, y: 355, w: 490, h: 420 },
+      { x: 55, y: 815, w: 490, h: 420 },
+      { x: 55, y: 1275, w: 490, h: 420 }
+    ];
+
+    const OVERLAY_PNG_URL = "template.png";
+    let photos = [];
+
+    // ===== 2. 開啟相機 =====
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+      } catch (error) {
+        alert("請允許使用相機權限！");
+        console.error(error);
+      }
+    }
+
+    // ===== 3. 開始拍攝 =====
+    async function startPhotoShoot() {
+      photos = [];
+      startBtn.disabled = true;
+      resultContainer.style.display = "none";
+
+      for (let i = 0; i < 3; i++) {
+        await countdown(3);
+        capturePhoto(); // 同步抓取 Canvas DOM
+        await wait(600);
+      }
+
+      await createPhoto();
+      startBtn.disabled = false;
+    }
+
+    // ===== 4. 倒數邏輯 =====
+    function countdown(sec) {
+      return new Promise(resolve => {
+        let num = sec;
+        countdownEl.innerText = num;
+
+        let timer = setInterval(() => {
+          num--;
+          if (num > 0) {
+            countdownEl.innerText = num;
+          } else {
+            clearInterval(timer);
+            countdownEl.innerText = "";
+            resolve();
+          }
+        }, 1000);
+      });
+    }
+
+    // ===== 5. 拍照 (修正：直接傳回 Temp Canvas 避免 Base64 轉換失效) =====
+    function capturePhoto() {
+      const vWidth = video.videoWidth || 640;
+      const vHeight = video.videoHeight || 480;
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = vWidth;
+      tempCanvas.height = vHeight;
+
+      const tempCtx = tempCanvas.getContext("2d");
+
+      // 鏡像修復
+      tempCtx.translate(tempCanvas.width, 0);
+      tempCtx.scale(-1, 1);
+      tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+
+      // 直接儲存 Canvas 物件
+      photos.push(tempCanvas);
+      console.log("已成功擷取照片，目前共:", photos.length, "張");
+    }
+
+    // ===== 6. 合成圖片 =====
+    async function createPhoto() {
+      canvas.width = FINAL_WIDTH;
+      canvas.height = FINAL_HEIGHT;
+
+      // 底色刷白
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, FINAL_WIDTH, FINAL_HEIGHT);
+
+      // A. 畫照片
+      for (let i = 0; i < photos.length; i++) {
+        const photoCanvas = photos[i];
+        const slot = slots[i];
+
+        if (slot && photoCanvas) {
+          drawCoverImage(ctx, photoCanvas, slot.x, slot.y, slot.w, slot.h);
+        }
+      }
+
+      // B. 疊加模板
+      try {
+        const overlay = await loadImage(OVERLAY_PNG_URL + "?v=" + new Date().getTime());
+        ctx.drawImage(overlay, 0, 0, FINAL_WIDTH, FINAL_HEIGHT);
+      } catch (e) {
+        console.warn("無法載入 template.png 模板，請確認檔案名稱與路徑。");
+      }
+
+      // C. 輸出成果
+      const result = canvas.toDataURL("image/png");
+      outputImg.src = result;
+      downloadBtn.href = result;
+      resultContainer.style.display = "block";
+    }
+
+    // ===== 輔助函式：等比例滿格裁切 =====
+    function drawCoverImage(ctx, img, x, y, w, h) {
+      const imgW = img.width || img.videoWidth;
+      const imgH = img.height || img.videoHeight;
+      const ratio = imgW / imgH;
+      const target = w / h;
+
+      let sx, sy, sw, sh;
+
+      if (ratio > target) {
+        sh = imgH;
+        sw = imgH * target;
+        sx = (imgW - sw) / 2;
+        sy = 0;
+      } else {
+        sw = imgW;
+        sh = imgW / target;
+        sx = 0;
+        sy = (imgH - sh) / 2;
+      }
+
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    startBtn.onclick = startPhotoShoot;
+    initCamera();
+  </script>
 </body>
 
 </html>
