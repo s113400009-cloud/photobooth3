@@ -63,7 +63,7 @@
 <div class="container">
   <h1>📸 生日拍貼機</h1>
   
-  <!-- 相機畫面 (加入 autoplay, playsinline, muted 防止行動裝置擷取空白) -->
+  <!-- 相機畫面 (autoplay, playsinline, muted 避免行動裝置截圖空白) -->
   <video id="webcam" autoplay playsinline muted></video>
   
   <!-- 倒數計時顯示區 -->
@@ -141,8 +141,6 @@
 
     countdownEl.innerText = "";
 
-    // 檢查是否有確實抓滿 3 張照片
-    console.log("暫存陣列長度：", photos.length);
     if (photos.length === 3) {
       await createPhoto();
     } else {
@@ -174,15 +172,11 @@
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  // 5. 【修正版】：包含尺寸相容性處理的快照與暫存機制
+  // 5. 擷取畫面與暫存
   function takeAndSaveSnap() {
-    // 優先讀取 video 實際解析度，若抓不到則依序使用顯示寬高或預設值
     const vWidth = video.videoWidth || video.clientWidth || 640;
     const vHeight = video.videoHeight || video.clientHeight || 480;
 
-    console.log(`擷取畫面尺寸: ${vWidth} x ${vHeight}`);
-
-    // 建立臨時 Canvas 凍結畫面
     const snapCanvas = document.createElement("canvas");
     snapCanvas.width = vWidth;
     snapCanvas.height = vHeight;
@@ -193,47 +187,40 @@
     snapCtx.scale(-1, 1);
 
     try {
-      // 將相機畫面畫入臨時 Canvas
       snapCtx.drawImage(video, 0, 0, vWidth, vHeight);
-
-      // 保存進陣列
       photos.push(snapCanvas);
-      console.log(`第 ${photos.length} 張照片已成功暫存！`);
     } catch (e) {
       console.error("擷取相機畫面失敗：", e);
-      alert("相機畫面擷取受限，請確認是否已給予完整權限！");
     }
   }
 
-  // 6. 合成最終拍貼
+  // 6. 【方案 A 合成邏輯】：先畫模板底圖，再把照片畫在上方
   async function createPhoto() {
-    // 確保模板圖片已載入
     if (!templateImg.complete) {
       await new Promise(resolve => templateImg.onload = resolve);
     }
 
-    // 將 Canvas 畫布尺寸設定為模板大小
+    // Canvas 尺寸自動對齊模板圖片實際大小
     canvas.width = templateImg.width || 600;
     canvas.height = templateImg.height || 1800;
 
     // 清空畫布
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // 填滿白底
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // STEP 1：先把模板當作背景繪製出來
+    ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
     /* 
-      【照片格子座標設定】 
-      x: 左上角 X, y: 左上角 Y, w: 寬度, h: 高度
+      STEP 2：三個相框格子的相對座標
+      x: 離左距離, y: 離頂距離, w: 寬度, h: 高度
     */
     const slots = [
-      { x: 50, y: 50,  w: 500, h: 350 }, // 第一張圖位置
-      { x: 50, y: 450, w: 500, h: 350 }, // 第二張圖位置
-      { x: 50, y: 850, w: 500, h: 350 }  // 第三張圖位置
+      { x: canvas.width * 0.1, y: canvas.height * 0.23, w: canvas.width * 0.8, h: canvas.height * 0.22 },
+      { x: canvas.width * 0.1, y: canvas.height * 0.48, w: canvas.width * 0.8, h: canvas.height * 0.22 },
+      { x: canvas.width * 0.1, y: canvas.height * 0.73, w: canvas.width * 0.8, h: canvas.height * 0.22 }
     ];
 
-    // 1. 先畫入 3 張暫存的照片
+    // STEP 3：把 3 張照片依序疊加在背景框的上面
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
       if (savedPhotoCanvas) {
@@ -241,19 +228,16 @@
       }
     });
 
-    // 2. 再壓上 template.png 外框
-    ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
-
-    // 輸出圖片 DataURL
+    // 輸出 DataURL 結果
     const resultUrl = canvas.toDataURL("image/png");
     outputImg.src = resultUrl;
     downloadBtn.href = resultUrl;
 
-    // 顯示結果區塊
+    // 顯示結果區域
     resultContainer.style.display = "block";
   }
 
-  // 7. Cover 模式裁切 (防止拉伸變形)
+  // 7. Cover 模式裁切 (防止照片變形拉伸)
   function drawCoverImage(targetCtx, img, x, y, w, h) {
     const imgRatio = img.width / img.height;
     const targetRatio = w / h;
