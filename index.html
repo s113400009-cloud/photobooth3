@@ -1,259 +1,271 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Photo Booth</title>
+  <title>韓式拍貼機 Photo Booth</title>
   <style>
     body {
+      font-family: Arial, sans-serif;
       text-align: center;
-      font-family: sans-serif;
-      background-color: #f4f4f9;
+      background-color: #f0f0f0;
       margin: 0;
       padding: 20px;
     }
-
-    video {
-      width: 90%;
-      max-width: 400px;
-      border-radius: 15px;
-      background-color: #000;
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
     }
-
+    video {
+      width: 100%;
+      border-radius: 8px;
+      transform: scaleX(-1); /* 畫面即時鏡像，讓自己看起來像照鏡子 */
+      background: #000;
+    }
     #countdown {
-      font-size: 80px;
+      font-size: 48px;
       font-weight: bold;
       color: #ff4757;
-      height: 90px;
-      line-height: 90px;
+      height: 60px;
+      margin: 10px 0;
     }
-
-    canvas {
-      display: none;
+    button {
+      background-color: #ff4757;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 18px;
+      border-radius: 25px;
+      cursor: pointer;
+      margin-top: 10px;
     }
-
+    button:disabled {
+      background-color: #ccc;
+    }
     #result-container {
       display: none;
       margin-top: 20px;
     }
-
     #output-img {
-      width: 90%;
-      max-width: 350px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-      border-radius: 10px;
-    }
-
-    button {
-      padding: 12px 28px;
-      font-size: 18px;
-      font-weight: bold;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 25px;
-      cursor: pointer;
-      box-shadow: 0 4px 10px rgba(0,123,255,0.3);
-    }
-
-    button:disabled {
-      background-color: #ccc;
-      box-shadow: none;
+      width: 100%;
+      max-width: 300px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
     }
   </style>
 </head>
-
 <body>
 
-  <h1>Photo Booth</h1>
-
-  <video id="video" autoplay playsinline></video>
-
+<div class="container">
+  <h1>📸 生日拍貼機</h1>
+  
+  <!-- 相機畫面 -->
+  <video id="webcam" autoplay playsinline muted></video>
+  
+  <!-- 倒數計時顯示區 -->
   <div id="countdown"></div>
+  
+  <!-- 開始按鈕 -->
+  <button id="start-btn" onclick="startPhotoShoot()">開始拍照</button>
 
-  <button id="start-btn">開始拍照</button>
-
+  <!-- 成果顯示區 -->
   <div id="result-container">
-    <h2>完成！</h2>
-    <img id="output-img" alt="拍貼結果">
+    <h2>🎉 完成囉！</h2>
+    <p style="color: #666; font-size: 14px;">（提示：手機可長按下方圖片直接儲存）</p>
+    
+    <img id="output-img" alt="拍貼合成結果">
     <br><br>
-    <a id="download-btn" download="photobooth.png">
-      <button>下載照片</button>
+
+    <a id="download-btn" target="_blank">
+      <button type="button" style="background-color: #2ed573;">在新分頁開啟 / 下載照片</button>
     </a>
   </div>
+</div>
 
-  <canvas id="canvas"></canvas>
+<!-- 隱藏的合成用 Canvas -->
+<canvas id="composite-canvas" style="display: none;"></canvas>
 
-  <script>
-    const video = document.getElementById("video");
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    const countdownEl = document.getElementById("countdown");
-    const startBtn = document.getElementById("start-btn");
-    const resultContainer = document.getElementById("result-container");
-    const outputImg = document.getElementById("output-img");
-    const downloadBtn = document.getElementById("download-btn");
+<script>
+  const video = document.getElementById('webcam');
+  const startBtn = document.getElementById('start-btn');
+  const countdownEl = document.getElementById('countdown');
+  const resultContainer = document.getElementById('result-container');
+  const outputImg = document.getElementById('output-img');
+  const downloadBtn = document.getElementById('download-btn');
+  const canvas = document.getElementById('composite-canvas');
+  const ctx = canvas.getContext('2d');
 
-    // ===== 1. 畫布與框線位置設定 =====
-    const FINAL_WIDTH = 600;
-    const FINAL_HEIGHT = 1800;
+  // 【最關鍵】：全域陣列，專門用來暫存 captured 的 3 張照片獨立實體
+  let photos = [];
 
-    // 根據你上傳的生日模板微調了 Y 軸位置（避開 Happy Birthday 標題）
+  // 預載你的 PNG 框外框模板 (請確認檔名是否為 template.png)
+  const templateImg = new Image();
+  templateImg.src = 'template.png';
+
+  // 1. 初始化相機
+  async function initCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      video.srcObject = stream;
+    } catch (err) {
+      alert("無法讀取相機，請確認已給予相機權限！");
+      console.error(err);
+    }
+  }
+  initCamera();
+
+  // 2. 開始連拍主流程
+  async function startPhotoShoot() {
+    photos = []; // 重置暫存陣列
+    startBtn.disabled = true;
+    resultContainer.style.display = "none";
+
+    for (let i = 0; i < 3; i++) {
+      await countdown(3); // 倒數 3 秒
+      
+      countdownEl.innerText = "📸 咔嚓！";
+      takeAndSaveSnap(); // 強制截取當下畫面並存入 photos 陣列
+      
+      await wait(800); // 停頓 0.8 秒給使用者反應
+    }
+
+    countdownEl.innerText = "";
+
+    // 檢查是否有確實抓滿 3 張照片
+    console.log("暫存陣列長度：", photos.length);
+    if (photos.length === 3) {
+      await createPhoto();
+    } else {
+      alert(`拍照失敗，只抓取到 ${photos.length} 張照片，請重新嘗試！`);
+    }
+
+    startBtn.disabled = false;
+  }
+
+  // 3. 倒數計時工具
+  function countdown(seconds) {
+    return new Promise(resolve => {
+      let counter = seconds;
+      countdownEl.innerText = counter;
+      const interval = setInterval(() => {
+        counter--;
+        if (counter > 0) {
+          countdownEl.innerText = counter;
+        } else {
+          clearInterval(interval);
+          resolve();
+        }
+      }, 1000);
+    });
+  }
+
+  // 4. 等待工具
+  function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // 5. 【核心修復】：將畫面獨立繪製並「暫存」進陣列
+  function takeAndSaveSnap() {
+    if (!video.videoWidth) {
+      console.error("相機尚未準備完成");
+      return;
+    }
+
+    // 建立臨時 Canvas 凍結這一瞬間
+    const snapCanvas = document.createElement("canvas");
+    snapCanvas.width = video.videoWidth;
+    snapCanvas.height = video.videoHeight;
+    const snapCtx = snapCanvas.getContext("2d");
+
+    // 水平鏡像反轉修復
+    snapCtx.translate(snapCanvas.width, 0);
+    snapCtx.scale(-1, 1);
+
+    // 畫入當前相機畫面
+    snapCtx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+
+    // Push 進陣列保存！
+    photos.push(snapCanvas);
+    console.log(`第 ${photos.length} 張照片已成功暫存！`);
+  }
+
+  // 6. 合成最終拍貼
+  async function createPhoto() {
+    // 確保模板圖片已載入
+    if (!templateImg.complete) {
+      await new Promise(resolve => templateImg.onload = resolve);
+    }
+
+    // 將 Canvas 畫布尺寸設定為模板大小 (維持高畫質)
+    canvas.width = templateImg.width || 600;
+    canvas.height = templateImg.height || 1800;
+
+    // 清空畫布
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 填滿底色 (防止框有透明縫隙)
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    /* 
+      【照片格子座標設定】 
+      請依據你 template.png 的實際三個框框尺寸修改這三個 slots 座標：
+      x: 左上角 X 軸, y: 左上角 Y 軸, w: 寬度, h: 高度
+    */
     const slots = [
-      { x: 55, y: 355, w: 490, h: 420 },
-      { x: 55, y: 815, w: 490, h: 420 },
-      { x: 55, y: 1275, w: 490, h: 420 }
+      { x: 50, y: 50,  w: 500, h: 350 }, // 第一張圖位置
+      { x: 50, y: 450, w: 500, h: 350 }, // 第二張圖位置
+      { x: 50, y: 850, w: 500, h: 350 }  // 第三張圖位置
     ];
 
-    const OVERLAY_PNG_URL = "template.png";
-    let photos = [];
-
-    // ===== 2. 開啟相機 =====
-    async function initCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false
-        });
-        video.srcObject = stream;
-      } catch (error) {
-        alert("請允許使用相機權限！");
-        console.error(error);
+    // 依序將 3 張暫存的照片「裁切並貼上」對應格子
+    slots.forEach((slot, index) => {
+      const savedPhotoCanvas = photos[index];
+      if (savedPhotoCanvas) {
+        drawCoverImage(ctx, savedPhotoCanvas, slot.x, slot.y, slot.w, slot.h);
       }
+    });
+
+    // 最後蓋上 template.png 壓框
+    ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
+
+    // 轉換成圖片 DataURL 並輸出
+    const resultUrl = canvas.toDataURL("image/png");
+    outputImg.src = resultUrl;
+    downloadBtn.href = resultUrl;
+
+    // 顯示結果區塊
+    resultContainer.style.display = "block";
+  }
+
+  // 7. Cover 模式裁切 (防止照片拉伸變形)
+  function drawCoverImage(targetCtx, img, x, y, w, h) {
+    const imgRatio = img.width / img.height;
+    const targetRatio = w / h;
+    let sx, sy, sw, sh;
+
+    if (imgRatio > targetRatio) {
+      sh = img.height;
+      sw = img.height * targetRatio;
+      sx = (img.width - sw) / 2;
+      sy = 0;
+    } else {
+      sw = img.width;
+      sh = img.width / targetRatio;
+      sx = 0;
+      sy = (img.height - sh) / 2;
     }
 
-    // ===== 3. 開始拍攝 =====
-    async function startPhotoShoot() {
-      photos = [];
-      startBtn.disabled = true;
-      resultContainer.style.display = "none";
+    targetCtx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+</script>
 
-      for (let i = 0; i < 3; i++) {
-        await countdown(3);
-        capturePhoto(); // 同步抓取 Canvas DOM
-        await wait(600);
-      }
-
-      await createPhoto();
-      startBtn.disabled = false;
-    }
-
-    // ===== 4. 倒數邏輯 =====
-    function countdown(sec) {
-      return new Promise(resolve => {
-        let num = sec;
-        countdownEl.innerText = num;
-
-        let timer = setInterval(() => {
-          num--;
-          if (num > 0) {
-            countdownEl.innerText = num;
-          } else {
-            clearInterval(timer);
-            countdownEl.innerText = "";
-            resolve();
-          }
-        }, 1000);
-      });
-    }
-
-    // ===== 5. 拍照 (修正：直接傳回 Temp Canvas 避免 Base64 轉換失效) =====
-    function capturePhoto() {
-      const vWidth = video.videoWidth || 640;
-      const vHeight = video.videoHeight || 480;
-
-      const tempCanvas = document.createElement("canvas");
-      tempCanvas.width = vWidth;
-      tempCanvas.height = vHeight;
-
-      const tempCtx = tempCanvas.getContext("2d");
-
-      // 鏡像修復
-      tempCtx.translate(tempCanvas.width, 0);
-      tempCtx.scale(-1, 1);
-      tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
-
-      // 直接儲存 Canvas 物件
-      photos.push(tempCanvas);
-      console.log("已成功擷取照片，目前共:", photos.length, "張");
-    }
-
-    // ===== 6. 合成圖片 =====
-    async function createPhoto() {
-      canvas.width = FINAL_WIDTH;
-      canvas.height = FINAL_HEIGHT;
-
-      // 底色刷白
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, FINAL_WIDTH, FINAL_HEIGHT);
-
-      // A. 畫照片
-      for (let i = 0; i < photos.length; i++) {
-        const photoCanvas = photos[i];
-        const slot = slots[i];
-
-        if (slot && photoCanvas) {
-          drawCoverImage(ctx, photoCanvas, slot.x, slot.y, slot.w, slot.h);
-        }
-      }
-
-      // B. 疊加模板
-      try {
-        const overlay = await loadImage(OVERLAY_PNG_URL + "?v=" + new Date().getTime());
-        ctx.drawImage(overlay, 0, 0, FINAL_WIDTH, FINAL_HEIGHT);
-      } catch (e) {
-        console.warn("無法載入 template.png 模板，請確認檔案名稱與路徑。");
-      }
-
-      // C. 輸出成果
-      const result = canvas.toDataURL("image/png");
-      outputImg.src = result;
-      downloadBtn.href = result;
-      resultContainer.style.display = "block";
-    }
-
-    // ===== 輔助函式：等比例滿格裁切 =====
-    function drawCoverImage(ctx, img, x, y, w, h) {
-      const imgW = img.width || img.videoWidth;
-      const imgH = img.height || img.videoHeight;
-      const ratio = imgW / imgH;
-      const target = w / h;
-
-      let sx, sy, sw, sh;
-
-      if (ratio > target) {
-        sh = imgH;
-        sw = imgH * target;
-        sx = (imgW - sw) / 2;
-        sy = 0;
-      } else {
-        sw = imgW;
-        sh = imgW / target;
-        sx = 0;
-        sy = (imgH - sh) / 2;
-      }
-
-      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-    }
-
-    function loadImage(src) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = src;
-      });
-    }
-
-    function wait(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    startBtn.onclick = startPhotoShoot;
-    initCamera();
-  </script>
 </body>
-
 </html>
