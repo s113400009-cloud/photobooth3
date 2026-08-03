@@ -211,34 +211,34 @@
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
     /* 
-      STEP 2：根據 Canva 精確尺寸換算後的 slots 座標
-      - x: 0.088 / 2 = 0.044 (4.4%)
-      - w: 1.763 / 2 = 0.8815 (88.15%)
-      - h: 1.288 / 6 = 0.21467 (21.467%)
+     STEP 2：重新校正後的 slots 座標
+      - 左右留邊，寬度改為 0.77 (77%)
+      - 第一張照片往下移到 0.165 (16.5%)
+      - 每張照片高度固定為 0.228 (22.8%)
     */
     const slots = [
       // 第一張照片 (Y 軸起始點約從頂部 6.17% 開始)
       { 
-        x: canvas.width * 0.044, 
-        y: canvas.height * 0.0617, 
-        w: canvas.width * 0.8815, 
-        h: canvas.height * 0.21467 
+        x: canvas.width * 0.115,
+        y: canvas.height * 0.165,
+        w: canvas.width * 0.77,
+        h: canvas.height *0.228
       },
       
-      // 第二張照片 (Y1 + 照片高 + 間格 0.159)
+      // 第二張照片 
       { 
-        x: canvas.width * 0.044, 
-        y: canvas.height * 0.30283, 
-        w: canvas.width * 0.8815, 
-        h: canvas.height * 0.21467 
+        x: canvas.width * 0.115,
+        y: canvas.height * 0.422,
+        w: canvas.width * 0.77,
+        h: canvas.height *0.228
       },
       
-      // 第三張照片 (Y2 + 照片高 + 間格 0.148)
+      // 第三張照片
       { 
-        x: canvas.width * 0.044, 
-        y: canvas.height * 0.54217, 
-        w: canvas.width * 0.8815, 
-        h: canvas.height * 0.21467 
+        x: canvas.width * 0.115,
+        y: canvas.height *0.679,
+        w: canvas.width * 0.77,
+        h: canvas.height * 0.228
       }
     ];
 
