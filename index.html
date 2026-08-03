@@ -211,45 +211,37 @@
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
     /* 
-      STEP 2：三個相框格子的相對座標
-      x: 離左距離, y: 離頂距離, w: 寬度, h: 高度
+      STEP 2：根據 Canva 精確尺寸換算後的 slots 座標
+      - x: 0.088 / 2 = 0.044 (4.4%)
+      - w: 1.763 / 2 = 0.8815 (88.15%)
+      - h: 1.288 / 6 = 0.21467 (21.467%)
     */
     const slots = [
-      { x: canvas.width * 0.1, y: canvas.height * 0.23, w: canvas.width * 0.8, h: canvas.height * 0.22 },
-      { x: canvas.width * 0.1, y: canvas.height * 0.48, w: canvas.width * 0.8, h: canvas.height * 0.22 },
-      { x: canvas.width * 0.1, y: canvas.height * 0.73, w: canvas.width * 0.8, h: canvas.height * 0.22 }
+      // 第一張照片 (Y 軸起始點約從頂部 6.17% 開始)
+      { 
+        x: canvas.width * 0.044, 
+        y: canvas.height * 0.0617, 
+        w: canvas.width * 0.8815, 
+        h: canvas.height * 0.21467 
+      },
+      
+      // 第二張照片 (Y1 + 照片高 + 間格 0.159)
+      { 
+        x: canvas.width * 0.044, 
+        y: canvas.height * 0.30283, 
+        w: canvas.width * 0.8815, 
+        h: canvas.height * 0.21467 
+      },
+      
+      // 第三張照片 (Y2 + 照片高 + 間格 0.148)
+      { 
+        x: canvas.width * 0.044, 
+        y: canvas.height * 0.54217, 
+        w: canvas.width * 0.8815, 
+        h: canvas.height * 0.21467 
+      }
     ];
-/* 
-  STEP 2：根據 Canva 精確尺寸換算後的 slots 座標
-  - x: 0.088 / 2 = 0.044 (4.4%)
-  - w: 1.763 / 2 = 0.8815 (88.15%)
-  - h: 1.288 / 6 = 0.21467 (21.467%)
-*/
-const slots = [
-  // 第一張照片 (Y 軸起始點約從頂部 6.17% 開始)
-  { 
-    x: canvas.width * 0.044, 
-    y: canvas.height * 0.0617, 
-    w: canvas.width * 0.8815, 
-    h: canvas.height * 0.21467 
-  },
-  
-  // 第二張照片 (Y1 + 照片高 + 間格 0.159)
-  { 
-    x: canvas.width * 0.044, 
-    y: canvas.height * 0.30283, 
-    w: canvas.width * 0.8815, 
-    h: canvas.height * 0.21467 
-  },
-  
-  // 第三張照片 (Y2 + 照片高 + 間格 0.148)
-  { 
-    x: canvas.width * 0.044, 
-    y: canvas.height * 0.54217, 
-    w: canvas.width * 0.8815, 
-    h: canvas.height * 0.21467 
-  }
-];
+
     // STEP 3：把 3 張照片依序疊加在背景框的上面
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
