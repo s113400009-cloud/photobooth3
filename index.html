@@ -194,7 +194,7 @@
     }
   }
 
-  // 6. 【方案 A 合成邏輯】：先畫模板底圖，再把照片畫在上方
+  // 6. 【合成邏輯】：先畫照片（下層），再繪製相框（上層蓋上）
   async function createPhoto() {
     if (!templateImg.complete) {
       await new Promise(resolve => templateImg.onload = resolve);
@@ -207,41 +207,41 @@
     // 清空畫布
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // STEP 1：先把模板當作背景繪製出來
-    ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
+    // 依據畫布 2.0 x 6.0 比例換算對應的框位
+    const slots = [
+      // 📸 第 1 張照片
+      {
+        x: canvas.width * 0.044,
+        y: canvas.height * 0.2287,
+        w: canvas.width * 0.8815,
+        h: canvas.height * 0.2147
+      },
+      // 📸 第 2 張照片
+      {
+        x: canvas.width * 0.044,
+        y: canvas.height * 0.4698,
+        w: canvas.width * 0.8815,
+        h: canvas.height * 0.2147
+      },
+      // 📸 第 3 張照片
+      {
+        x: canvas.width * 0.044,
+        y: canvas.height * 0.7092,
+        w: canvas.width * 0.8815,
+        h: canvas.height * 0.2147
+      }
+    ];
 
-    /* 
-   // 畫布基準點與尺寸比例設定 (基於寬度 2.0 / 高度 6.0)
-const slots = [
-  // 📸 第 1 張照片
-  {
-    x: 0.044,   // 左邊界 (0.088 / 2.0)
-    y: 0.2287,  // 上留白 (1.372 / 6.0)
-    w: 0.8815,  // 照片寬 (1.763 / 2.0)
-    h: 0.2147   // 照片高 (1.288 / 6.0)
-  },
-  // 📸 第 2 張照片
-  {
-    x: 0.044,
-    y: 0.4698,  // (1.372 + 1.288 + 0.159) / 6.0
-    w: 0.8815,
-    h: 0.2147
-  },
-  // 📸 第 3 張照片
-  {
-    x: 0.044,
-    y: 0.7092,  // (2.819 + 1.288 + 0.148) / 6.0
-    w: 0.8815,
-    h: 0.2147
-  }
-];
-    // STEP 3：把 3 張照片依序疊加在背景框的上面
+    // STEP 1：把 3 張照片繪製在下層
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
       if (savedPhotoCanvas) {
         drawCoverImage(ctx, savedPhotoCanvas, slot.x, slot.y, slot.w, slot.h);
       }
     });
+
+    // STEP 2：最後把相框模板 (template.png) 蓋在最上層
+    ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
     // 輸出 DataURL 結果
     const resultUrl = canvas.toDataURL("image/png");
