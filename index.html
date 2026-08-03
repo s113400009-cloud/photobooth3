@@ -130,8 +130,8 @@
     startBtn.disabled = true;
     resultContainer.style.display = "none";
 
-    for (let i = 0; i < 8; i++) {
-      await countdown(8); // 倒數 8 秒
+    for (let i = 0; i < 3; i++) {
+      await countdown(8); // 倒數秒數已修改為 8 秒
       
       countdownEl.innerText = "📸 咔嚓！";
       takeAndSaveSnap(); // 擷取當下畫面並存入 photos 陣列
@@ -210,7 +210,7 @@
     // STEP 1：先把模板當作背景繪製出來
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
-   /* 
+    /* 
       STEP 2：完全依據 Canva 100% 精確數據換算 (總寬 1.851 / 總高 6.0)
       - X:  0.088 / 1.851 = 0.04754
       - W:  1.763 / 1.851 = 0.95246
@@ -245,6 +245,7 @@
         h: canvas.height * 0.21467 
       }
     ];
+
     // STEP 3：把 3 張照片依序疊加在背景框的上面
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
