@@ -210,33 +210,34 @@
     // STEP 1：先把模板當作背景繪製出來
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
-  /* 
-      STEP 2：依據實測畫面微調
-      - X & W: 確保照片右側一路延伸到最右邊
-      - Y: 第一張與後續整體稍微往下移 (加上微調偏移量)，完美貼合黑色框線內
+/* 
+      STEP 2：照片尺寸不動，整體往上移平移對齊
+      - w: 0.90492 (維持縮小後的正確寬度，右側不突出)
+      - h: 0.21467 (維持正確高度)
+      - y: 全部向上平移約 0.8%，貼合黃色標記處頂部黑框內緣
     */
     const slots = [
-      // 第一張照片
+      // 第一張照片 (向上移動至 0.228)
       { 
         x: canvas.width * 0.04754, 
-        y: canvas.height * 0.236, // 從 0.22867 微調往下移到 0.236
-        w: canvas.width * 0.95246, 
+        y: canvas.height * 0.228, 
+        w: canvas.width * 0.90492, 
         h: canvas.height * 0.21467 
       },
       
-      // 第二張照片
+      // 第二張照片 (向上移動至 0.469)
       { 
         x: canvas.width * 0.04754, 
-        y: canvas.height * 0.477, // 從 0.46983 微調往下移到 0.477
-        w: canvas.width * 0.95246, 
+        y: canvas.height * 0.469, 
+        w: canvas.width * 0.90492, 
         h: canvas.height * 0.21467 
       },
       
-      // 第三張照片
+      // 第三張照片 (向上移動至 0.708)
       { 
         x: canvas.width * 0.04754, 
-        y: canvas.height * 0.716, // 從 0.70917 微調往下移到 0.716
-        w: canvas.width * 0.95246, 
+        y: canvas.height * 0.708, 
+        w: canvas.width * 0.90492, 
         h: canvas.height * 0.21467 
       }
     ];
