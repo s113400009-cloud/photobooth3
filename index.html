@@ -210,21 +210,16 @@
     // STEP 1：先把模板當作背景繪製出來
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
-    /* 
-      STEP 2：完全依據 Canva 100% 精確數據換算 (總寬 1.851 / 總高 6.0)
-      - X:  0.088 / 1.851 = 0.04754
-      - W:  1.763 / 1.851 = 0.95246
-      - H:  1.288 / 6.0   = 0.21467
-      
-      - Y1: 1.372 / 6.0   = 0.22867
-      - Y2: 2.819 / 6.0   = 0.46983 (包含間距1: 0.159)
-      - Y3: 4.255 / 6.0   = 0.70917 (包含間距2: 0.148)
+  /* 
+      STEP 2：依據實測畫面微調
+      - X & W: 確保照片右側一路延伸到最右邊
+      - Y: 第一張與後續整體稍微往下移 (加上微調偏移量)，完美貼合黑色框線內
     */
     const slots = [
       // 第一張照片
       { 
         x: canvas.width * 0.04754, 
-        y: canvas.height * 0.22867, 
+        y: canvas.height * 0.236, // 從 0.22867 微調往下移到 0.236
         w: canvas.width * 0.95246, 
         h: canvas.height * 0.21467 
       },
@@ -232,7 +227,7 @@
       // 第二張照片
       { 
         x: canvas.width * 0.04754, 
-        y: canvas.height * 0.46983, 
+        y: canvas.height * 0.477, // 從 0.46983 微調往下移到 0.477
         w: canvas.width * 0.95246, 
         h: canvas.height * 0.21467 
       },
@@ -240,12 +235,11 @@
       // 第三張照片
       { 
         x: canvas.width * 0.04754, 
-        y: canvas.height * 0.70917, 
+        y: canvas.height * 0.716, // 從 0.70917 微調往下移到 0.716
         w: canvas.width * 0.95246, 
         h: canvas.height * 0.21467 
       }
     ];
-
     // STEP 3：把 3 張照片依序疊加在背景框的上面
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
