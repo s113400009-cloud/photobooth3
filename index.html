@@ -81,7 +81,7 @@
     <br><br>
 
     <a id="download-btn" target="_blank">
-      <button type="button" style="background-color: #2ed573;">在新分頁開啟 / 下載照片</button>
+      <button type="button" style="background-color: #2ed573;">下載照片</button>
     </a>
   </div>
 </div>
@@ -131,7 +131,7 @@
     resultContainer.style.display = "none";
 
     for (let i = 0; i < 3; i++) {
-      await countdown(3); // 倒數 3 秒
+      await countdown(8); // ★ 這裡已改成 8 秒 ★
       
       countdownEl.innerText = "📸 咔嚓！";
       takeAndSaveSnap(); // 擷取當下畫面並存入 photos 陣列
@@ -217,21 +217,21 @@
       // 📸 第 1 張照片
       {
         x: canvas.width * 0.0592,
-        y: canvas.height *0.2292,
+        y: canvas.height * 0.2292,
         w: canvas.width * 0.8815,
         h: canvas.height * 0.2147
       },
       // 📸 第 2 張照片
       {
-        x: canvas.width *0.0592,
+        x: canvas.width * 0.0592,
         y: canvas.height * 0.4740,
         w: canvas.width * 0.8815,
         h: canvas.height * 0.2147
       },
       // 📸 第 3 張照片
       {
-        x: canvas.width *0.0592,
-        y: canvas.height *0.7188,
+        x: canvas.width * 0.0592,
+        y: canvas.height * 0.7188,
         w: canvas.width * 0.8815,
         h: canvas.height * 0.2147
       }
@@ -249,6 +249,9 @@
     const resultUrl = canvas.toDataURL("image/png");
     outputImg.src = resultUrl;
     downloadBtn.href = resultUrl;
+    
+    // ★ 加上這行，設定下載的預設檔名，點擊按鈕就會直接下載 ★
+    downloadBtn.download = "生日拍貼照.png"; 
 
     // 顯示結果區域
     resultContainer.style.display = "block";
