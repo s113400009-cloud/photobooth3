@@ -102,7 +102,7 @@
   // 全域陣列，專門暫存 3 張照片獨立實體
   let photos = [];
 
-  // 預載 PNG 外框模板
+  // 預載 PNG 框外框模板
   const templateImg = new Image();
   templateImg.src = 'template.png';
   templateImg.onerror = () => {
@@ -131,7 +131,7 @@
     resultContainer.style.display = "none";
 
     for (let i = 0; i < 3; i++) {
-      await countdown(8); // 8 秒倒數
+      await countdown(3); // 倒數 3 秒
       
       countdownEl.innerText = "📸 咔嚓！";
       takeAndSaveSnap(); // 擷取當下畫面並存入 photos 陣列
@@ -194,7 +194,7 @@
     }
   }
 
-  // 6. 【合成邏輯】：先畫模板背景，再把照片畫在上方對應框位
+  // 6. 【合成邏輯】：先繪製模板底圖，再把照片準確貼到對應框格上
   async function createPhoto() {
     if (!templateImg.complete) {
       await new Promise(resolve => templateImg.onload = resolve);
@@ -207,10 +207,12 @@
     // 清空畫布
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // STEP 1：先把模板當作背景繪製出來
+    // STEP 1：先繪製模板為底圖
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
-    // STEP 2：依據畫布 2.0 x 6.0 比例換算對應的框位
+    /* 
+      STEP 2：基於寬度 2.0 / 高度 6.0 計算出的 3 個相框精準區域
+    */
     const slots = [
       // 📸 第 1 張照片
       {
@@ -235,7 +237,7 @@
       }
     ];
 
-    // STEP 3：把 3 張照片依序疊加在背景模板的框框上方
+    // STEP 3：把 3 張照片依序繪製在背景框的上面
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
       if (savedPhotoCanvas) {
