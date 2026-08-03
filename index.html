@@ -130,8 +130,8 @@
     startBtn.disabled = true;
     resultContainer.style.display = "none";
 
-    for (let i = 0; i < 3; i++) {
-      await countdown(3); // 倒數 3 秒
+    for (let i = 0; i < 8; i++) {
+      await countdown(8); // 倒數 8 秒
       
       countdownEl.innerText = "📸 咔嚓！";
       takeAndSaveSnap(); // 擷取當下畫面並存入 photos 陣列
@@ -210,38 +210,41 @@
     // STEP 1：先把模板當作背景繪製出來
     ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
 
-    /* 
-     STEP 2：重新校正後的 slots 座標
-      - 左右留邊，寬度改為 0.77 (77%)
-      - 第一張照片往下移到 0.165 (16.5%)
-      - 每張照片高度固定為 0.228 (22.8%)
+   /* 
+      STEP 2：完全依據 Canva 100% 精確數據換算 (總寬 1.851 / 總高 6.0)
+      - X:  0.088 / 1.851 = 0.04754
+      - W:  1.763 / 1.851 = 0.95246
+      - H:  1.288 / 6.0   = 0.21467
+      
+      - Y1: 1.372 / 6.0   = 0.22867
+      - Y2: 2.819 / 6.0   = 0.46983 (包含間距1: 0.159)
+      - Y3: 4.255 / 6.0   = 0.70917 (包含間距2: 0.148)
     */
     const slots = [
-      // 第一張照片 (Y 軸起始點約從頂部 6.17% 開始)
+      // 第一張照片
       { 
-        x: canvas.width * 0.115,
-        y: canvas.height * 0.165,
-        w: canvas.width * 0.77,
-        h: canvas.height *0.228
+        x: canvas.width * 0.04754, 
+        y: canvas.height * 0.22867, 
+        w: canvas.width * 0.95246, 
+        h: canvas.height * 0.21467 
       },
       
-      // 第二張照片 
+      // 第二張照片
       { 
-        x: canvas.width * 0.115,
-        y: canvas.height * 0.422,
-        w: canvas.width * 0.77,
-        h: canvas.height *0.228
+        x: canvas.width * 0.04754, 
+        y: canvas.height * 0.46983, 
+        w: canvas.width * 0.95246, 
+        h: canvas.height * 0.21467 
       },
       
       // 第三張照片
       { 
-        x: canvas.width * 0.115,
-        y: canvas.height *0.679,
-        w: canvas.width * 0.77,
-        h: canvas.height * 0.228
+        x: canvas.width * 0.04754, 
+        y: canvas.height * 0.70917, 
+        w: canvas.width * 0.95246, 
+        h: canvas.height * 0.21467 
       }
     ];
-
     // STEP 3：把 3 張照片依序疊加在背景框的上面
     slots.forEach((slot, index) => {
       const savedPhotoCanvas = photos[index];
